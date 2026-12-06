@@ -30,11 +30,18 @@ jobs:
           GH_TOKEN: ${{ secrets.REPO_ACCESS_TOKEN || github.token }}
           TAG: ${{ github.event.inputs.tag || github.event.client_payload.tag || '' }}
         run: |
+          set -euo pipefail
           mkdir -p pool/main/d/despachovault
           if [ -n "$TAG" ]; then
-            gh release download "$TAG" --repo despachovault/despachovault --pattern "*.deb" --dir pool/main/d/despachovault --clobber || true
+            echo "Descargando paquetes .deb de la release $TAG..."
+            gh release download "$TAG" --repo despachovault/despachovault --pattern "*.deb" --dir pool/main/d/despachovault --clobber
           else
-            gh release download --repo despachovault/despachovault --pattern "*.deb" --dir pool/main/d/despachovault --clobber || true
+            echo "Descargando paquetes .deb de la última release..."
+            gh release download --repo despachovault/despachovault --pattern "*.deb" --dir pool/main/d/despachovault --clobber
+          fi
+          if ! compgen -G "pool/main/d/despachovault/*.deb" > /dev/null; then
+            echo "Error: no se encontró ningún archivo .deb tras la descarga." >&2
+            exit 1
           fi
 
       - name: Install APT tools
@@ -53,20 +60,27 @@ jobs:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
+          set -euo pipefail
           echo "$GPG_PRIVATE_KEY" | gpg --batch --import
           KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')
-          
+          if [ -z "$KEY_ID" ]; then
+            echo "Error: no se pudo importar GPG_PRIVATE_KEY" >&2
+            exit 1
+          fi
+
           # Export public key for users
           gpg --batch --yes --armor --export "$KEY_ID" > despachovault.gpg
-          
+
           # Sign Release -> Release.gpg and InRelease
-          PASS_ARGS=""
+          GPG_ARGS=(--batch --yes --default-key "$KEY_ID")
           if [ -n "$GPG_PASSPHRASE" ]; then
-            PASS_ARGS="--pinentry-mode loopback --passphrase $GPG_PASSPHRASE"
+            GPG_ARGS+=(--pinentry-mode loopback --passphrase-fd 3)
+            gpg "${GPG_ARGS[@]}" -abs -o dists/stable/Release.gpg dists/stable/Release 3<<<"$GPG_PASSPHRASE"
+            gpg "${GPG_ARGS[@]}" --clearsign -o dists/stable/InRelease dists/stable/Release 3<<<"$GPG_PASSPHRASE"
+          else
+            gpg "${GPG_ARGS[@]}" -abs -o dists/stable/Release.gpg dists/stable/Release
+            gpg "${GPG_ARGS[@]}" --clearsign -o dists/stable/InRelease dists/stable/Release
           fi
-          
-          gpg --batch --yes $PASS_ARGS --default-key "$KEY_ID" -abs -o dists/stable/Release.gpg dists/stable/Release
-          gpg --batch --yes $PASS_ARGS --default-key "$KEY_ID" --clearsign -o dists/stable/InRelease dists/stable/Release
 
       - name: Commit and push changes
         run: |
