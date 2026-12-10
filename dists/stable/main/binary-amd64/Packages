@@ -46,3 +46,19 @@ Priority: optional
 Description: Bóveda documental y cartero de correo cifrado (XSalsa20-Poly1305)
  con almacenamiento S3, edición Collabora WOPI y consola de rescate local.
 
+Package: despachovault
+Version: 1.3.2
+Architecture: amd64
+Maintainer: DespachoVault <admin@despachovault.local>
+Installed-Size: 15504
+Recommends: coolwsd, collaboraoffice-dict-es
+Filename: pool/main/d/despachovault/despachovault_1.3.2_amd64.deb
+Size: 6550704
+MD5sum: 58c9131e00c71dc19c201325a681351d
+SHA1: 8e4c773a08c4645b559cf8936330c722d4683eea
+SHA256: 70422986d2c866324711490036dffd0b7b65158f03842068d45312801aaf2eb0
+Section: net
+Priority: optional
+Description: Bóveda documental y cartero de correo cifrado (XSalsa20-Poly1305)
+ con almacenamiento S3, edición Collabora WOPI y consola de rescate local.
+
