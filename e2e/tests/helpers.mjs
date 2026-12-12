@@ -48,12 +48,59 @@ export function generateTOTP(secret) {
 
 export async function loginWorkspace(page, username, password, totpSecret) {
   await page.goto(WORKSPACE_URL, { waitUntil: 'domcontentloaded' });
+
+  // Esperar a cualquiera de las vistas iniciales posibles
+  await expect(
+    page.locator('#login-view, #vault-locked-view, #vault-init-pending-view, #app-view').first()
+  ).toBeVisible({ timeout: 15_000 });
+
+  if (await page.locator('#app-view').isVisible()) {
+    const current = (await page.locator('#whoami-label').textContent())?.trim();
+    if (current === username) return;
+    await logoutWorkspace(page);
+  }
+
+  if (await page.locator('#vault-init-pending-view').isVisible()) {
+    const msg = await page.locator('#vault-pending-msg').textContent();
+    throw new Error(`La bóveda está sin inicializar en :8080: ${msg}`);
+  }
+
+  if (await page.locator('#vault-locked-view').isVisible()) {
+    await page.fill('#unlock-user', username);
+    await page.fill('#unlock-pass', password);
+    await page.fill('#unlock-totp', generateTOTP(totpSecret));
+    await page.fill('#unlock-master', MASTER_PASS);
+    await page.click('#btn-unlock-submit');
+    await expect(page.locator('#app-view')).toBeVisible({ timeout: 15_000 });
+    return;
+  }
+
   await expect(page.locator('#login-view')).toBeVisible();
   await page.fill('#login-user', username);
   await page.fill('#login-pass', password);
   await page.fill('#login-totp', generateTOTP(totpSecret));
+
+  const loginRespPromise = page.waitForResponse((r) => r.url().includes('/api/login'), { timeout: 10_000 }).catch(() => null);
   await page.click('#btn-login-submit');
-  await expect(page.locator('#app-view')).toBeVisible();
+  const loginResp = await loginRespPromise;
+
+  if (loginResp && !loginResp.ok()) {
+    const body = await loginResp.text().catch(() => '');
+    throw new Error(`POST /api/login devolvió ${loginResp.status()}: ${body}`);
+  }
+
+  // Esperar a #app-view o fallo rápido si #login-err muestra texto
+  await Promise.race([
+    page.locator('#app-view').waitFor({ state: 'visible', timeout: 15_000 }),
+    page.waitForFunction(() => {
+      const el = document.getElementById('login-err');
+      return el && el.textContent && el.textContent.trim().length > 0;
+    }, null, { timeout: 15_000 }).then(async () => {
+      const err = await page.locator('#login-err').textContent();
+      throw new Error(`Error en #login-err al iniciar sesión como ${username}: ${err}`);
+    }),
+  ]);
+
   await expect(page.locator('#whoami-label')).toContainText(username);
 }
 

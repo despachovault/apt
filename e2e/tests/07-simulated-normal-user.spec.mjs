@@ -7,7 +7,7 @@ import {
   CLIENT_URL,
   USER_PASS,
   loadState,
-  generateTOTP,
+  loginWorkspace,
 } from './helpers.mjs';
 
 const EVIDENCE_DIR = path.resolve(process.cwd(), 'alpha-evidence');
@@ -31,14 +31,9 @@ test.describe('07 - Rutina Final: Usuario Normal Simulado (con Vídeo y Capturas
 
     // 1. Entrar al Workspace como usuario normal (pepe)
     await page.goto(WORKSPACE_URL, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('#login-view')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#login-view, #vault-locked-view').first()).toBeVisible({ timeout: 15_000 });
     await snap(page, '01-pantalla-login');
-
-    await page.fill('#login-user', 'pepe');
-    await page.fill('#login-pass', USER_PASS);
-    await page.fill('#login-totp', generateTOTP(totpSecrets.pepe));
-    await page.click('#btn-login-submit');
-    await expect(page.locator('#app-view')).toBeVisible({ timeout: 20_000 });
+    await loginWorkspace(page, 'pepe', USER_PASS, totpSecrets.pepe);
 
     // 2. Trabajar en su Drive personal: crear carpeta y subir nota
     await page.click('#btn-new-menu');
