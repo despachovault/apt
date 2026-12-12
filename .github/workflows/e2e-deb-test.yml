@@ -46,12 +46,15 @@ jobs:
         run: |
           set -euo pipefail
 
-          # 1. MinIO S3 (Hot + Cold Archive buckets)
+          # 1. MinIO S3 (Hot + Cold Archive buckets) vía Chainguard (minio/minio fue retirado de Docker Hub)
+          mkdir -p /tmp/minio-data /tmp/minio-mc
+          sudo chown -R 65532:65532 /tmp/minio-data /tmp/minio-mc
           docker run -d --name dv-minio \
             -p 127.0.0.1:9000:9000 \
+            -v /tmp/minio-data:/data \
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=minioadmin123 \
-            minio/minio:latest server /data
+            cgr.dev/chainguard/minio:latest server /data
 
           for i in $(seq 1 30); do
             if curl -sf http://127.0.0.1:9000/minio/health/live >/dev/null; then
@@ -60,7 +63,7 @@ jobs:
             sleep 1
           done
 
-          docker run --rm --network host minio/mc:latest sh -c "
+          docker run --rm --network host -v /tmp/minio-mc:/tmp/.mc -e MC_CONFIG_DIR=/tmp/.mc --entrypoint sh cgr.dev/chainguard/minio-client:latest -c "
             mc alias set local http://127.0.0.1:9000 minioadmin minioadmin123 &&
             mc mb -p local/despachovault-test &&
             mc mb -p local/despachovault-cold
