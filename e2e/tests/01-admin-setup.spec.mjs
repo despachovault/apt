@@ -9,7 +9,7 @@ import {
 
 test.describe('01 - Consola Local (:8000): Configuración inicial completa', () => {
   test('Configura S3, Archivo Frío, bóveda, Proxy, Collabora, Correo, IA y crea usuarios con TOTP', async ({ page }) => {
-    await page.goto(ADMIN_URL, { waitUntil: 'networkidle' });
+    await page.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
 
     // 1. Verificar estado inicial sin inicializar / bloqueado
     await expect(page.locator('#vault-badge')).toBeVisible();

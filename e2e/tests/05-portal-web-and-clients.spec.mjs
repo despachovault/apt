@@ -95,17 +95,17 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
     await expect(page.locator('#shared-client-banner')).toBeVisible({ timeout: 10_000 });
 
     // 3. Verificar que la Web Base Pública (:8090) y /servicios se ven correctamente
-    await page.goto(PORTAL_URL, { waitUntil: 'networkidle' });
+    await page.goto(PORTAL_URL, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toContainText('Despacho Jurídico E2E');
     await expect(page.locator('body')).toContainText('Bienvenidos al Despacho Jurídico E2E');
     await expect(page.locator('body')).toContainText('Área de Clientes');
-    await page.goto(`${PORTAL_URL}/servicios`, { waitUntil: 'networkidle' });
+    await page.goto(`${PORTAL_URL}/servicios`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toContainText('Servicios');
 
     // 4. Verificar que la Web Pública sigue visible incluso con la bóveda bloqueada
     const adminResp = await page.request.post(`${ADMIN_URL}/api/admin/lock`);
     expect(adminResp.ok()).toBeTruthy();
-    await page.goto(PORTAL_URL, { waitUntil: 'networkidle' });
+    await page.goto(PORTAL_URL, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toContainText('Bienvenidos al Despacho Jurídico E2E');
 
     // 4b. Verificar que endpoints privados rechazan acceso sin sesión (401)
@@ -113,7 +113,7 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
     expect(unauthClient.status()).toBe(401);
 
     // 5. Probar el Portal de Clientes (:8091/clientes)
-    await page.goto(`${CLIENT_URL}/clientes`, { waitUntil: 'networkidle' });
+    await page.goto(`${CLIENT_URL}/clientes`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#view-login')).toBeVisible();
     await page.fill('#c-user', 'cliente.e2e');
     await page.fill('#c-pass', clientPassword);

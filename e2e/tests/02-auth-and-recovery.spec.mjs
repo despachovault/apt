@@ -34,7 +34,7 @@ test.describe('02 - Autenticación 2FA y Reactivación 4 Factores tras reinicio'
       .toBe(200);
 
     // 3. Recargar :8080 y comprobar vista de bóveda bloqueada (4 factores)
-    await page.goto(WORKSPACE_URL, { waitUntil: 'networkidle' });
+    await page.goto(WORKSPACE_URL, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#vault-locked-view')).toBeVisible();
 
     await page.fill('#unlock-user', 'ana');
@@ -47,7 +47,7 @@ test.describe('02 - Autenticación 2FA y Reactivación 4 Factores tras reinicio'
     await expect(page.locator('#app-view')).toBeVisible({ timeout: 20_000 });
 
     // Verificar en :8000 que efectivamente quedó desbloqueada
-    await page.goto(ADMIN_URL, { waitUntil: 'networkidle' });
+    await page.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#vault-badge')).toContainText(/desbloquead|activ|unlock/i);
   });
 });

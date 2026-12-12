@@ -47,7 +47,7 @@ export function generateTOTP(secret) {
 }
 
 export async function loginWorkspace(page, username, password, totpSecret) {
-  await page.goto(WORKSPACE_URL, { waitUntil: 'networkidle' });
+  await page.goto(WORKSPACE_URL, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#login-view')).toBeVisible();
   await page.fill('#login-user', username);
   await page.fill('#login-pass', password);
