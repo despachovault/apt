@@ -47,6 +47,19 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
     await page.click('#pe-save');
     await expect(page.locator('#portal-page-editor')).toBeHidden({ timeout: 15_000 });
 
+    // 1b. Crear página "/servicios" usando el Constructor Visual por Bloques
+    await page.click('#btn-portal-new-page');
+    await expect(page.locator('#portal-page-editor')).toBeVisible();
+    await page.fill('#pe-slug', '/servicios');
+    await page.fill('#pe-title', 'Servicios');
+    await page.selectOption('#pe-mode', 'blocks');
+    await page.locator('button', { hasText: /Portada/i }).click();
+    await page.locator('button', { hasText: /Botón Área Clientes/i }).click();
+    await page.check('#pe-published');
+    await page.check('#pe-nav');
+    await page.click('#pe-save');
+    await expect(page.locator('#portal-page-editor')).toBeHidden({ timeout: 15_000 });
+
     // 2. Crear cuenta de cliente vinculada a /despacho/Expediente_2026_001 con permiso de subida
     await page.locator('button', { hasText: /Clientes/i }).first().click();
     await expect(page.locator('#portal-sec-clients')).toBeVisible();
@@ -75,17 +88,29 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
     const clientPassword = match[1];
     saveState({ clientUser: 'cliente.e2e', clientPassword });
 
-    // 3. Verificar que la Web Base Pública (:8090) se ve correctamente
+    // 2b. Verificar aviso de carpeta compartida con cliente en Drive (/despacho/Expediente_2026_001)
+    await page.click('#tab-files');
+    await page.locator('.nav-item', { hasText: /despacho/i }).first().click();
+    await page.locator('#files-tbody', { hasText: 'Expediente_2026_001' }).getByText('Expediente_2026_001').click();
+    await expect(page.locator('#shared-client-banner')).toBeVisible({ timeout: 10_000 });
+
+    // 3. Verificar que la Web Base Pública (:8090) y /servicios se ven correctamente
     await page.goto(PORTAL_URL, { waitUntil: 'networkidle' });
     await expect(page.locator('body')).toContainText('Despacho Jurídico E2E');
     await expect(page.locator('body')).toContainText('Bienvenidos al Despacho Jurídico E2E');
     await expect(page.locator('body')).toContainText('Área de Clientes');
+    await page.goto(`${PORTAL_URL}/servicios`, { waitUntil: 'networkidle' });
+    await expect(page.locator('body')).toContainText('Servicios');
 
     // 4. Verificar que la Web Pública sigue visible incluso con la bóveda bloqueada
     const adminResp = await page.request.post(`${ADMIN_URL}/api/admin/lock`);
     expect(adminResp.ok()).toBeTruthy();
     await page.goto(PORTAL_URL, { waitUntil: 'networkidle' });
     await expect(page.locator('body')).toContainText('Bienvenidos al Despacho Jurídico E2E');
+
+    // 4b. Verificar que endpoints privados rechazan acceso sin sesión (401)
+    const unauthClient = await page.request.get(`${CLIENT_URL}/portal/api/client/files?path=/`);
+    expect(unauthClient.status()).toBe(401);
 
     // 5. Probar el Portal de Clientes (:8091/clientes)
     await page.goto(`${CLIENT_URL}/clientes`, { waitUntil: 'networkidle' });
@@ -97,6 +122,8 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
     await expect(page.locator('#view-app')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('#app-perm-pill')).toContainText(/subir|lectura/i);
     await expect(page.locator('#files-tbody')).toContainText('demanda_prueba.txt');
+    // Confirmar jaula: no ve carpetas vecinas
+    await expect(page.locator('#files-tbody')).not.toContainText('Expediente_Archivo_Frio');
 
     // Descargar archivo existente desde el portal de clientes
     const [download] = await Promise.all([

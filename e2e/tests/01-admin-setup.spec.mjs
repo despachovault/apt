@@ -63,11 +63,15 @@ test.describe('01 - Consola Local (:8000): Configuración inicial completa', () 
     await page.fill('#imap_pass', 'greenmail123');
     await page.click('#btn-save-mail');
     await expect(page.locator('#msg')).toContainText(/correo|guardad/i);
+    await page.click('#btn-test-mail');
+    await expect(page.locator('#msg')).toContainText(/imap|ok|conect|greenmail|brevo/i, { timeout: 20_000 });
 
-    // 7. Configurar Proxy Inverso
+    // 7. Configurar Proxy Inverso y verificar cabecera/IP recibida
     await page.selectOption('#proxy_trust_mode', 'loopback');
     await page.click('#btn-save-proxy');
     await expect(page.locator('#msg')).toContainText(/proxy|guardad/i);
+    await page.click('#btn-check-proxy');
+    await expect(page.locator('#msg')).toContainText(/127\.0\.0\.1|ip|proxy/i);
 
     // 8. Configurar Asistente IA (Mock OpenAI local :11434) y probar conexión
     await page.selectOption('#ai_enabled', 'true');

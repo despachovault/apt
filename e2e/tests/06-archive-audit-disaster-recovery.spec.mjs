@@ -39,10 +39,35 @@ test.describe('06 - Archivo Frío, Auditoría Criptográfica, Rotación de Clave
 
     await expect(page.locator('#archive-tbody')).toContainText('Expediente_Archivo_Frio', { timeout: 30_000 });
 
-    // 3. En :8000 verificar integridad criptográfica de auditoría
+    // 2b. Inspeccionar Libro de Hashes sin descongelar y verificar Webhook Zero-Knowledge
+    await page.locator('#archive-tbody tr', { hasText: 'Expediente_Archivo_Frio' }).locator('button', { hasText: /Libro Hashes/i }).click();
+    await expect(page.locator('#preview-modal')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#preview-body')).toContainText(/SHA-256 Manifiesto/i);
+    await page.click('#preview-close');
+
+    const mockLogsResp = await page.request.get('http://127.0.0.1:11434/logs');
+    const mockLogs = await mockLogsResp.text();
+    expect(mockLogs).toContain('archive_webhook');
+
+    // 3. En :8000 verificar integridad criptográfica de auditoría, exportar JSON/CSV y reconciliar S3
     await page.goto(ADMIN_URL, { waitUntil: 'networkidle' });
     await page.click('#btn-audit-verify');
     await expect(page.locator('#audit-verify-summary')).toContainText(/válid|ok|verificad|integridad/i, { timeout: 20_000 });
+
+    const [auditJson] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('#btn-audit-export-json'),
+    ]);
+    expect(auditJson.suggestedFilename()).toMatch(/\.json$/i);
+
+    const [auditCsv] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('#btn-audit-export-csv'),
+    ]);
+    expect(auditCsv.suggestedFilename()).toMatch(/\.csv$/i);
+
+    await page.click('#btn-recovery-reconcile');
+    await expect(page.locator('#msg')).toContainText(/reconcil|s3|ok|integridad/i, { timeout: 20_000 });
 
     // 4. Probar rotación de clave maestra en 2º plano
     await page.click('#btn-open-rotate-modal');

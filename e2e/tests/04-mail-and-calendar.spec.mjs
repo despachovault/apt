@@ -21,7 +21,7 @@ test.describe('04 - Correo interno y Calendario compartido', () => {
     await page.click('#btn-compose-mail');
     await expect(page.locator('#compose-modal')).toBeVisible();
     await page.fill('#mail-to', '@pepe');
-    await page.fill('#mail-subject', 'Notificación E2E Juzgado');
+    await page.fill('#mail-subject', 'Urgente: Notificación E2E Juzgado');
     await page.fill('#mail-body', 'Hola Pepe, adjunto revisión del expediente 2026/001.');
     await page.click('#btn-send-mail');
     await expect(page.locator('#compose-modal')).toBeHidden({ timeout: 15_000 });
@@ -29,6 +29,13 @@ test.describe('04 - Correo interno y Calendario compartido', () => {
     // 2. Pestaña Calendario: crear categoría y evento compartido
     await page.click('#tab-calendar');
     await expect(page.locator('#calendar-pane')).toBeVisible();
+
+    await page.click('#btn-cal-cats');
+    await expect(page.locator('#cat-modal')).toBeVisible();
+    await page.fill('#cat-new-name', 'Arbitrajes');
+    await page.locator('#cat-form button[type="submit"]').click();
+    await expect(page.locator('#cat-tbody')).toContainText('Arbitrajes');
+    await page.click('#cat-close');
 
     await page.click('#btn-cal-new');
     await expect(page.locator('#event-modal')).toBeVisible();
@@ -49,14 +56,24 @@ test.describe('04 - Correo interno y Calendario compartido', () => {
     await expect(page.locator('#cal-agenda-wrap')).toBeVisible();
     await expect(page.locator('#cal-agenda-tbody')).toContainText('Vista Previa E2E');
 
-    // 3. Cerrar sesión e iniciar como pepe para verificar que recibió el correo y el evento
+    // 3. Cerrar sesión e iniciar como pepe para verificar reglas, filtros, correo y evento
     await logoutWorkspace(page);
     await loginWorkspace(page, 'pepe', USER_PASS, totpSecrets.pepe);
 
     await page.click('#tab-mail');
+    await page.click('#btn-open-rules-top');
+    await expect(page.locator('#mail-rules-modal')).toBeVisible();
+    await page.fill('#mrule-name', 'Regla Urgente E2E');
+    await page.fill('#mrule-subject', 'Urgente');
+    await page.locator('#mrule-form button[type="submit"]').click();
+    await expect(page.locator('#mrules-list')).toContainText('Regla Urgente E2E', { timeout: 15_000 });
+    await page.click('#btn-apply-all-rules');
+    await page.click('#mrule-close');
+
+    await page.click('#mchip-internal');
     await page.click('#btn-refresh-mail');
-    await expect(page.locator('#mail-list')).toContainText('Notificación E2E Juzgado', { timeout: 15_000 });
-    await page.locator('#mail-list', { hasText: 'Notificación E2E Juzgado' }).getByText('Notificación E2E Juzgado').click();
+    await expect(page.locator('#mail-list')).toContainText('Urgente: Notificación E2E Juzgado', { timeout: 15_000 });
+    await page.locator('#mail-list', { hasText: 'Urgente: Notificación E2E Juzgado' }).getByText('Urgente: Notificación E2E Juzgado').click();
     await expect(page.locator('#mail-reader-content')).toContainText('expediente 2026/001');
 
     await page.click('#tab-calendar');
