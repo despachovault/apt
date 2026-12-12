@@ -63,11 +63,10 @@ jobs:
             sleep 1
           done
 
-          docker run --rm --network host -v /tmp/minio-mc:/tmp/.mc -e MC_CONFIG_DIR=/tmp/.mc --entrypoint sh cgr.dev/chainguard/minio-client:latest -c "
-            mc alias set local http://127.0.0.1:9000 minioadmin minioadmin123 &&
-            mc mb -p local/despachovault-test &&
-            mc mb -p local/despachovault-cold
-          "
+          docker run --rm --network host -e MC_HOST_local=http://minioadmin:minioadmin123@127.0.0.1:9000 \
+            cgr.dev/chainguard/minio-client:latest mb -p local/despachovault-test
+          docker run --rm --network host -e MC_HOST_local=http://minioadmin:minioadmin123@127.0.0.1:9000 \
+            cgr.dev/chainguard/minio-client:latest mb -p local/despachovault-cold
 
           # 2. GreenMail IMAP/SMTP
           docker run -d --name dv-greenmail \
