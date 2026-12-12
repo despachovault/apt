@@ -1,0 +1,147 @@
+name: E2E Test Latest .deb (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag de despachovault/despachovault a probar (vacío = última release)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-deb:
+    name: E2E Full User Simulation (.deb + Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout apt repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download .deb package from despachovault/despachovault
+        env:
+          GH_TOKEN: ${{ secrets.REPO_ACCESS_TOKEN || github.token }}
+          TAG: ${{ github.event.inputs.tag || '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/deb_download
+          if [ -n "$TAG" ]; then
+            echo "Descargando .deb amd64 de la release $TAG..."
+            gh release download "$TAG" --repo despachovault/despachovault --pattern "*amd64.deb" --dir /tmp/deb_download --clobber
+          else
+            echo "Descargando .deb amd64 de la última release..."
+            gh release download --repo despachovault/despachovault --pattern "*amd64.deb" --dir /tmp/deb_download --clobber
+          fi
+          ls -lh /tmp/deb_download/*.deb
+
+      - name: Start local mock infrastructure (MinIO S3, GreenMail IMAP, Collabora CODE, Mock AI/Webhook)
+        run: |
+          set -euo pipefail
+
+          # 1. MinIO S3 (Hot + Cold Archive buckets)
+          docker run -d --name dv-minio \
+            -p 127.0.0.1:9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=minioadmin123 \
+            minio/minio:latest server /data
+
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:9000/minio/health/live >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          docker run --rm --network host minio/mc:latest sh -c "
+            mc alias set local http://127.0.0.1:9000 minioadmin minioadmin123 &&
+            mc mb -p local/despachovault-test &&
+            mc mb -p local/despachovault-cold
+          "
+
+          # 2. GreenMail IMAP/SMTP
+          docker run -d --name dv-greenmail \
+            -p 127.0.0.1:3143:3143 \
+            -p 127.0.0.1:3025:3025 \
+            -e GREENMAIL_OPTS='-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled -Dgreenmail.users=despacho:greenmail123@despacho.local' \
+            greenmail/standalone:2.1.2
+
+          # 3. Collabora CODE (HTTP local sin SSL para pruebas WOPI)
+          docker run -d --name dv-collabora \
+            -p 127.0.0.1:9980:9980 \
+            -e "extra_params=--o:ssl.enable=false --o:ssl.termination=true --o:net.proto=IPv4" \
+            -e "aliasgroup1=http://127.0.0.1:8080,http://localhost:8080" \
+            collabora/code:latest
+
+          # 4. Mock AI (OpenAI-compatible) + Archive Webhook
+          nohup node e2e/mocks/mock-services.mjs > /tmp/dv-mock-services.out 2>&1 &
+          for i in $(seq 1 15); do
+            if curl -sf http://127.0.0.1:11434/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          # Esperar a Collabora discovery (puede tardar ~15-30s en arrancar)
+          for i in $(seq 1 45); do
+            if curl -sf http://127.0.0.1:9980/hosting/discovery >/dev/null; then
+              echo "Collabora CODE listo."
+              break
+            fi
+            sleep 2
+          done
+
+      - name: Install .deb and verify systemd service & ports
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y /tmp/deb_download/*amd64.deb
+
+          sudo systemctl status despachovault --no-pager || true
+          for port in 8000 8080 8090 8091; do
+            echo "Esperando puerto $port..."
+            for i in $(seq 1 30); do
+              if curl -s -o /dev/null "http://127.0.0.1:${port}/"; then
+                echo "Puerto $port activo."
+                break
+              fi
+              sleep 1
+            done
+          done
+
+      - name: Install Playwright & Chromium
+        working-directory: e2e
+        run: |
+          npm install
+          npx playwright install chromium
+
+      - name: Run full E2E Playwright simulation
+        working-directory: e2e
+        run: |
+          npx playwright test
+
+      - name: Collect service logs on failure
+        if: always()
+        run: |
+          mkdir -p /tmp/e2e-logs
+          sudo journalctl -u despachovault --no-pager -n 300 > /tmp/e2e-logs/despachovault.journal.log || true
+          cp /tmp/dv-mock-services.out /tmp/e2e-logs/ 2>/dev/null || true
+          cp /tmp/dv-mock-services.log /tmp/e2e-logs/ 2>/dev/null || true
+
+      - name: Upload E2E report and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+            /tmp/e2e-logs
+          retention-days: 14

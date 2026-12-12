@@ -1,0 +1,13 @@
+{
+  "name": "despachovault-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Suite E2E automatizada con Playwright para validar el .deb de DespachoVault",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@playwright/test": "^1.49.0",
+    "otpauth": "^9.3.6"
+  }
+}
