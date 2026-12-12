@@ -32,7 +32,13 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
 
     // Volver a Páginas y crear / editar la página de inicio ("/")
     await page.click('[data-psec="pages"]');
-    await page.click('#btn-portal-new-page');
+    await expect(page.locator('#portal-pages-list')).toBeVisible();
+    const homeRow = page.locator('#portal-pages-list tr', { has: page.locator('code', { hasText: /^\/$/ }) });
+    if (await homeRow.count() > 0) {
+      await homeRow.locator('button', { hasText: /Editar/i }).click();
+    } else {
+      await page.click('#btn-portal-new-page');
+    }
     await expect(page.locator('#portal-page-editor')).toBeVisible();
     await page.fill('#pe-slug', '/');
     await page.fill('#pe-title', 'Inicio Despacho E2E');
