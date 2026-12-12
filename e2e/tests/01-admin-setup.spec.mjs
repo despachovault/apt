@@ -11,9 +11,9 @@ test.describe('01 - Consola Local (:8000): Configuración inicial completa', () 
   test('Configura S3, Archivo Frío, bóveda, Proxy, Collabora, Correo, IA y crea usuarios con TOTP', async ({ page }) => {
     await page.goto(ADMIN_URL, { waitUntil: 'networkidle' });
 
-    // 1. Verificar estado inicial bloqueado
+    // 1. Verificar estado inicial sin inicializar / bloqueado
     await expect(page.locator('#vault-badge')).toBeVisible();
-    await expect(page.locator('#vault-badge')).toContainText(/bloquead|pendiente|locked/i);
+    await expect(page.locator('#vault-badge')).toContainText(/SIN INICIALIZAR|BLOQUEADA/i);
 
     // 2. Configurar S3 principal + Archivo Frío (MinIO local)
     await page.fill('#s3_endpoint', S3_CONFIG.endpoint);
