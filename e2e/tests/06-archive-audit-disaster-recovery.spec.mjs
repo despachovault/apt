@@ -15,7 +15,7 @@ test.describe('06 - Archivo Frío, Auditoría Criptográfica, Rotación de Clave
     const { totpSecrets } = loadState();
 
     // 1. Desbloquear bóveda en :8000 (se bloqueó al final del test 05 para probar web pública)
-    await page.goto(ADMIN_URL, { waitUntil: 'networkidle' });
+    await page.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await page.fill('#master-pass', MASTER_PASS);
     await page.click('#btn-unlock');
     await expect(page.locator('#vault-badge')).toContainText(/desbloquead|activ|unlock/i);
@@ -50,7 +50,7 @@ test.describe('06 - Archivo Frío, Auditoría Criptográfica, Rotación de Clave
     expect(mockLogs).toContain('archive_webhook');
 
     // 3. En :8000 verificar integridad criptográfica de auditoría, exportar JSON/CSV y reconciliar S3
-    await page.goto(ADMIN_URL, { waitUntil: 'networkidle' });
+    await page.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await page.click('#btn-audit-verify');
     await expect(page.locator('#audit-verify-summary')).toContainText(/válid|ok|verificad|integridad/i, { timeout: 20_000 });
 
@@ -96,7 +96,7 @@ test.describe('06 - Archivo Frío, Auditoría Criptográfica, Rotación de Clave
       }, { timeout: 20_000 })
       .toBe(200);
 
-    await page.goto(ADMIN_URL, { waitUntil: 'networkidle' });
+    await page.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     // Reconfigurar credenciales S3 en el nodo "limpio" y desbloquear/reconstruir con la NUEVA clave maestra
     await page.fill('#s3_endpoint', 'http://127.0.0.1:9000');
     await page.fill('#s3_region', 'us-east-1');

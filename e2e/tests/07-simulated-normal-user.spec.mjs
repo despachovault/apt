@@ -30,7 +30,8 @@ test.describe('07 - Rutina Final: Usuario Normal Simulado (con Vídeo y Capturas
     expect(totpSecrets?.pepe).toBeTruthy();
 
     // 1. Entrar al Workspace como usuario normal (pepe)
-    await page.goto(WORKSPACE_URL, { waitUntil: 'networkidle' });
+    await page.goto(WORKSPACE_URL, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#login-view')).toBeVisible({ timeout: 20_000 });
     await snap(page, '01-pantalla-login');
 
     await page.fill('#login-user', 'pepe');
@@ -74,13 +75,13 @@ test.describe('07 - Rutina Final: Usuario Normal Simulado (con Vídeo y Capturas
     await snap(page, '05-calendario');
 
     // 6. Visitar la Web Pública del despacho (:8090)
-    await page.goto(PORTAL_URL, { waitUntil: 'networkidle' });
+    await page.goto(PORTAL_URL, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toContainText('Despacho Jurídico E2E');
     await snap(page, '06-web-publica');
 
     // 7. Entrar al Área de Clientes (:8091/clientes) si hay credenciales generadas
     if (clientUser && clientPassword) {
-      await page.goto(`${CLIENT_URL}/clientes`, { waitUntil: 'networkidle' });
+      await page.goto(`${CLIENT_URL}/clientes`, { waitUntil: 'domcontentloaded' });
       await page.fill('#c-user', clientUser);
       await page.fill('#c-pass', clientPassword);
       await page.locator('#login-form button[type="submit"]').click();
