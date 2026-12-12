@@ -31,7 +31,7 @@ test.describe('07 - Rutina Final: Usuario Normal Simulado (con Vídeo y Capturas
 
     // 1. Entrar al Workspace como usuario normal (pepe)
     await page.goto(WORKSPACE_URL, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('#login-view, #vault-locked-view').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#login-view:not(.hidden), #vault-locked-view:not(.hidden)').first()).toBeVisible({ timeout: 15_000 });
     await snap(page, '01-pantalla-login');
     await loginWorkspace(page, 'pepe', USER_PASS, totpSecrets.pepe);
 

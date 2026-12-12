@@ -21,7 +21,7 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
     await expect(page.locator('#portal-pane')).toBeVisible();
 
     // Configurar Tema de la Web Base
-    await page.locator('[data-dv-click*="switchSec"], .portal-tab, button', { hasText: /Tema|Apariencia/i }).first().click();
+    await page.click('[data-psec="theme"]');
     await expect(page.locator('#portal-theme-form')).toBeVisible();
     await page.fill('#pt-title', 'Despacho Jurídico E2E');
     await page.fill('#pt-tagline', 'Defensa legal cifrada y transparente');
@@ -31,7 +31,7 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
     await page.locator('#portal-theme-form button[type="submit"]').click();
 
     // Volver a Páginas y crear / editar la página de inicio ("/")
-    await page.locator('button', { hasText: /Páginas/i }).first().click();
+    await page.click('[data-psec="pages"]');
     await page.click('#btn-portal-new-page');
     await expect(page.locator('#portal-page-editor')).toBeVisible();
     await page.fill('#pe-slug', '/');
@@ -53,15 +53,15 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
     await page.fill('#pe-slug', '/servicios');
     await page.fill('#pe-title', 'Servicios');
     await page.selectOption('#pe-mode', 'blocks');
-    await page.locator('button', { hasText: /Portada/i }).click();
-    await page.locator('button', { hasText: /Botón Área Clientes/i }).click();
+    await page.locator('button[data-dv-args=\'["hero"]\']').click();
+    await page.locator('button[data-dv-args=\'["cta"]\']').click();
     await page.check('#pe-published');
     await page.check('#pe-nav');
     await page.click('#pe-save');
     await expect(page.locator('#portal-page-editor')).toBeHidden({ timeout: 15_000 });
 
     // 2. Crear cuenta de cliente vinculada a /despacho/Expediente_2026_001 con permiso de subida
-    await page.locator('button', { hasText: /Clientes/i }).first().click();
+    await page.click('[data-psec="clients"]');
     await expect(page.locator('#portal-sec-clients')).toBeVisible();
 
     // Preparar manejador de los diálogos nativos prompt/confirm de portal.js
@@ -76,7 +76,7 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
 
     await page.click('#btn-portal-new-client');
     await expect(page.locator('#folder-picker-modal')).toBeVisible();
-    await page.locator('#folder-picker-modal', { hasText: 'Expediente_2026_001' }).getByText('Expediente_2026_001').click();
+    await page.locator('#fpick-tree', { hasText: 'Expediente_2026_001' }).getByText('Expediente_2026_001').click();
     await page.click('#fpick-confirm');
 
     // Capturar contraseña generada del banner
@@ -90,7 +90,7 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
 
     // 2b. Verificar aviso de carpeta compartida con cliente en Drive (/despacho/Expediente_2026_001)
     await page.click('#tab-files');
-    await page.locator('.nav-item', { hasText: /despacho/i }).first().click();
+    await page.click('[data-fscope="despacho"]');
     await page.locator('#files-tbody', { hasText: 'Expediente_2026_001' }).getByText('Expediente_2026_001').click();
     await expect(page.locator('#shared-client-banner')).toBeVisible({ timeout: 10_000 });
 
