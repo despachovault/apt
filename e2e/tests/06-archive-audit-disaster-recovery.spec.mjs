@@ -5,7 +5,7 @@ import {
   MASTER_PASS_ROTATED,
   USER_PASS,
   loadState,
-  generateTOTP,
+  getFreshTOTP,
   loginWorkspace,
   runShell,
 } from './helpers.mjs';
@@ -34,7 +34,7 @@ test.describe('06 - Archivo Frío, Auditoría Criptográfica, Rotación de Clave
     await expect(page.locator('#af-files-preview')).toContainText('sentencia_firme.txt');
     await page.check('#af-confirm-retire');
     await page.fill('#af-password', USER_PASS);
-    await page.fill('#af-totp', generateTOTP(totpSecrets.ana));
+    await page.fill('#af-totp', await getFreshTOTP('ana', totpSecrets.ana));
     await page.click('#af-submit');
 
     await expect(page.locator('#archive-tbody')).toContainText('Expediente_Archivo_Frio', { timeout: 30_000 });

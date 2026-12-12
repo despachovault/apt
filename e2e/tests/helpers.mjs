@@ -46,6 +46,23 @@ export function generateTOTP(secret) {
   return totp.generate();
 }
 
+export async function getFreshTOTP(username, secret) {
+  const state = loadState();
+  const used = state.lastTotpStep || {};
+  let nowSec = Math.floor(Date.now() / 1000);
+  let step = Math.floor(nowSec / 30);
+
+  if (used[username] === step) {
+    const waitMs = (30 - (nowSec % 30)) * 1000 + 1000;
+    await new Promise((r) => setTimeout(r, waitMs));
+    nowSec = Math.floor(Date.now() / 1000);
+    step = Math.floor(nowSec / 30);
+  }
+
+  saveState({ lastTotpStep: { ...used, [username]: step } });
+  return generateTOTP(secret);
+}
+
 export async function loginWorkspace(page, username, password, totpSecret) {
   await page.goto(WORKSPACE_URL, { waitUntil: 'domcontentloaded' });
 
@@ -66,19 +83,23 @@ export async function loginWorkspace(page, username, password, totpSecret) {
   }
 
   if (await page.locator('#vault-locked-view').isVisible()) {
+    const unlockCode = await getFreshTOTP(username, totpSecret);
     await page.fill('#unlock-user', username);
     await page.fill('#unlock-pass', password);
-    await page.fill('#unlock-totp', generateTOTP(totpSecret));
+    await page.fill('#unlock-totp', unlockCode);
     await page.fill('#unlock-master', MASTER_PASS);
     await page.click('#btn-unlock-submit');
-    await expect(page.locator('#app-view')).toBeVisible({ timeout: 15_000 });
-    return;
+    await expect(
+      page.locator('#login-view:not(.hidden), #app-view:not(.hidden)').first()
+    ).toBeVisible({ timeout: 15_000 });
+    if (await page.locator('#app-view').isVisible()) return;
   }
 
   await expect(page.locator('#login-view')).toBeVisible();
+  const loginCode = await getFreshTOTP(username, totpSecret);
   await page.fill('#login-user', username);
   await page.fill('#login-pass', password);
-  await page.fill('#login-totp', generateTOTP(totpSecret));
+  await page.fill('#login-totp', loginCode);
 
   const loginRespPromise = page.waitForResponse((r) => r.url().includes('/api/login'), { timeout: 10_000 }).catch(() => null);
   await page.click('#btn-login-submit');
