@@ -135,7 +135,7 @@ jobs:
           cp /tmp/dv-mock-services.out /tmp/e2e-logs/ 2>/dev/null || true
           cp /tmp/dv-mock-services.log /tmp/e2e-logs/ 2>/dev/null || true
 
-      - name: Upload E2E report and logs
+      - name: Upload E2E report, video, screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -143,5 +143,6 @@ jobs:
           path: |
             e2e/playwright-report
             e2e/test-results
+            e2e/alpha-evidence
             /tmp/e2e-logs
           retention-days: 14
