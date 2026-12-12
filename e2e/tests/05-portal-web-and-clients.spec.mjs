@@ -50,7 +50,12 @@ test.describe('05 - Web Base Pública (:8090) y Portal de Clientes (:8091)', () 
     );
     await page.check('#pe-published');
     await page.check('#pe-nav');
+    const savePageResp = page.waitForResponse((r) => r.url().includes('/api/portal/site/pages') && r.request().method() === 'POST', { timeout: 15_000 });
     await page.click('#pe-save');
+    const resp = await savePageResp;
+    if (!resp.ok()) {
+      throw new Error(`POST /api/portal/site/pages devolvió ${resp.status()}: ${await resp.text().catch(() => '')}`);
+    }
     await expect(page.locator('#portal-page-editor')).toBeHidden({ timeout: 15_000 });
 
     // 1b. Crear página "/servicios" usando el Constructor Visual por Bloques

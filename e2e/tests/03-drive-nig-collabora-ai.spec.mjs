@@ -48,7 +48,7 @@ test.describe('03 - Drive (/despacho/ y personal), NIG, Collabora WOPI, Búsqued
     await page.setInputFiles('#file-picker', trashFile);
     await expect(page.locator('#files-tbody')).toContainText('borrame_e2e.txt', { timeout: 20_000 });
 
-    await page.locator('#files-tbody tr', { hasText: 'borrame_e2e.txt' }).dispatchEvent('contextmenu', { bubbles: true, clientX: 300, clientY: 300 });
+    await page.locator('#files-tbody tr', { hasText: 'borrame_e2e.txt' }).locator('button[title="Más opciones"]').click();
     await expect(page.locator('#ctx-menu')).toBeVisible();
     await page.locator('#ctx-menu button', { hasText: /Eliminar/i }).first().click();
     if (await page.locator('#confirm-modal').isVisible()) {
