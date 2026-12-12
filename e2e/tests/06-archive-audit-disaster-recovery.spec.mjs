@@ -27,7 +27,7 @@ test.describe('06 - Archivo Frío, Auditoría Criptográfica, Rotación de Clave
 
     await page.click('#btn-archive-freeze-pick');
     await expect(page.locator('#folder-picker-modal')).toBeVisible();
-    await page.locator('#folder-picker-modal', { hasText: 'Expediente_Archivo_Frio' }).getByText('Expediente_Archivo_Frio').click();
+    await page.locator('#fpick-tree', { hasText: 'Expediente_Archivo_Frio' }).getByText('Expediente_Archivo_Frio').click();
     await page.click('#fpick-confirm');
 
     await expect(page.locator('#archive-freeze-box')).toBeVisible({ timeout: 15_000 });

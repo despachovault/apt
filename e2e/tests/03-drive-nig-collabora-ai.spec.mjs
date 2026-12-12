@@ -9,7 +9,7 @@ test.describe('03 - Drive (/despacho/ y personal), NIG, Collabora WOPI, Búsqued
     await loginWorkspace(page, 'ana', USER_PASS, totpSecrets.ana);
 
     // 1. Navegar a /despacho/ (carpeta compartida del despacho)
-    await page.locator('.nav-item', { hasText: /despacho/i }).first().click();
+    await page.click('[data-fscope="despacho"]');
 
     // Crear carpeta "Expediente_2026_001" dentro de /despacho/
     await page.click('#btn-new-menu');
@@ -27,9 +27,7 @@ test.describe('03 - Drive (/despacho/ y personal), NIG, Collabora WOPI, Búsqued
     await expect(page.locator('#files-tbody')).toContainText('Expediente_Archivo_Frio');
 
     // Entrar en Expediente_2026_001
-    await page.locator('#files-tbody tr', { hasText: 'Expediente_2026_001' }).dblclick().catch(async () => {
-      await page.locator('#files-tbody', { hasText: 'Expediente_2026_001' }).getByText('Expediente_2026_001').click();
-    });
+    await page.locator('#files-tbody', { hasText: 'Expediente_2026_001' }).getByText('Expediente_2026_001').click();
     await expect(page.locator('#breadcrumbs')).toContainText('Expediente_2026_001');
 
     // 2. Subir un archivo de texto real
@@ -57,14 +55,14 @@ test.describe('03 - Drive (/despacho/ y personal), NIG, Collabora WOPI, Búsqued
     }
     await expect(page.locator('#files-tbody')).not.toContainText('borrame_e2e.txt', { timeout: 15_000 });
 
-    await page.locator('.nav-item', { hasText: /Papelera/i }).first().click();
+    await page.click('[data-fscope="trash"]');
     await expect(page.locator('#trash-table')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('#trash-tbody')).toContainText('borrame_e2e.txt');
-    await page.locator('#trash-tbody tr', { hasText: 'borrame_e2e.txt' }).locator('button', { hasText: /Restaurar/i }).click();
+    await page.locator('#trash-tbody tr', { hasText: 'borrame_e2e.txt' }).locator('button[title*="Restaurar"]').first().click();
     await expect(page.locator('#trash-tbody')).not.toContainText('borrame_e2e.txt', { timeout: 15_000 });
 
     // Volver a /despacho/Expediente_2026_001 y confirmar que borrame_e2e.txt fue restaurado
-    await page.locator('.nav-item', { hasText: /despacho/i }).first().click();
+    await page.click('[data-fscope="despacho"]');
     await page.locator('#files-tbody', { hasText: 'Expediente_2026_001' }).getByText('Expediente_2026_001').click();
     await expect(page.locator('#files-tbody')).toContainText('borrame_e2e.txt', { timeout: 15_000 });
 

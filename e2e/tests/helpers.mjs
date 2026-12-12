@@ -49,9 +49,9 @@ export function generateTOTP(secret) {
 export async function loginWorkspace(page, username, password, totpSecret) {
   await page.goto(WORKSPACE_URL, { waitUntil: 'domcontentloaded' });
 
-  // Esperar a cualquiera de las vistas iniciales posibles
+  // Esperar a cualquiera de las vistas iniciales realmente visibles (sin clase .hidden)
   await expect(
-    page.locator('#login-view, #vault-locked-view, #vault-init-pending-view, #app-view').first()
+    page.locator('#login-view:not(.hidden), #vault-locked-view:not(.hidden), #vault-init-pending-view:not(.hidden), #app-view:not(.hidden)').first()
   ).toBeVisible({ timeout: 15_000 });
 
   if (await page.locator('#app-view').isVisible()) {
